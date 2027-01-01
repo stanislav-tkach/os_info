@@ -6,8 +6,8 @@ use log::{trace, warn};
 
 use crate::{matcher::Matcher, Bitness, Info, Type, Version};
 
-pub fn get() -> Option<Info> {
-    retrieve(&DISTRIBUTIONS, "/")
+pub(super) fn get(root: &str) -> Option<Info> {
+    retrieve(&DISTRIBUTIONS, root)
 }
 
 fn retrieve(distributions: &[ReleaseInfo], root: &str) -> Option<Info> {
@@ -22,31 +22,33 @@ fn retrieve(distributions: &[ReleaseInfo], root: &str) -> Option<Info> {
         let mut file = match File::open(&path) {
             Ok(val) => val,
             Err(e) => {
-                warn!("Unable to open {:?} file: {:?}", &path, e);
+                warn!("Unable to open {:?} file: {:?}", path, e);
                 continue;
             }
         };
 
         let mut file_content = String::new();
         if let Err(e) = file.read_to_string(&mut file_content) {
-            warn!("Unable to read {:?} file: {:?}", &path, e);
+            warn!("Unable to read {:?} file: {:?}", path, e);
             continue;
         }
 
-        let os_type = (release_info.os_type)(&file_content);
+        let os_type = match (release_info.os_type)(&file_content) {
+            Some(os_type) => os_type,
+            None => continue,
+        };
 
-        // If os_type is indeterminate, try the next release_info
-        if os_type.is_none() {
-            continue;
-        }
-
-        let version = (release_info.version)(&file_content);
+        let version = match (release_info.version)(&file_content) {
+            Some(version) => version,
+            // Void has neither VERSION_ID nor BUILD_ID.
+            None if os_type == Type::Void => Version::Rolling(None),
+            None => Version::Unknown,
+        };
         let codename = (release_info.codename)(&file_content);
 
         return Some(Info {
-            // Unwrap is OK here because of the `os_type.is_none()` check above.
-            os_type: os_type.unwrap(),
-            version: version.unwrap_or(Version::Unknown),
+            os_type,
+            version,
             codename,
             bitness: Bitness::Unknown,
             ..Default::default()
@@ -119,12 +121,7 @@ static DISTRIBUTIONS: [ReleaseInfo; 6] = [
                     //"coreos"
                     //"cumulus-linux" => Cumulus
                     "debian" => {
-                        // Check if it's actually Raspberry Pi OS or Parrot OS
-                        if std::path::Path::new("/etc/rpi-issue").exists() {
-                            Some(Type::Raspbian)
-                        } else if (Matcher::KeyValue { key: "NAME" })
-                            .find(release)
-                            .as_deref()
+                        if (Matcher::KeyValue { key: "NAME" }).find(release).as_deref()
                             == Some("Parrot Security")
                         {
                             Some(Type::Parrot)
@@ -180,10 +177,13 @@ static DISTRIBUTIONS: [ReleaseInfo; 6] = [
                     _ => None,
                 })
         },
-        version: |release| {
-            Matcher::KeyValue { key: "VERSION_ID" }
+        version: |release| match (Matcher::KeyValue { key: "VERSION_ID" }).find(release) {
+            Some(version) if version == "rolling" => Some(Version::Rolling(None)),
+            Some(version) => Some(Version::from_string(version)),
+            None => Matcher::KeyValue { key: "BUILD_ID" }
                 .find(release)
-                .map(Version::from_string)
+                .filter(|id| id == "rolling")
+                .map(|_| Version::Rolling(None)),
         },
         codename: |release| {
             Matcher::KeyValue {
@@ -344,7 +344,7 @@ mod tests {
 
         let info = retrieve(&DISTRIBUTIONS, root).unwrap();
         assert_eq!(info.os_type(), Type::Arch);
-        assert_eq!(info.version, Version::Unknown);
+        assert_eq!(info.version, Version::Rolling(None));
         assert_eq!(info.edition, None);
         assert_eq!(info.codename, None);
     }
@@ -355,7 +355,7 @@ mod tests {
 
         let info = retrieve(&DISTRIBUTIONS, root).unwrap();
         assert_eq!(info.os_type(), Type::Arch);
-        assert_eq!(info.version, Version::Unknown);
+        assert_eq!(info.version, Version::Rolling(None));
         assert_eq!(info.edition, None);
         assert_eq!(info.codename, None);
     }
@@ -388,7 +388,7 @@ mod tests {
 
         let info = retrieve(&DISTRIBUTIONS, root).unwrap();
         assert_eq!(info.os_type(), Type::Artix);
-        assert_eq!(info.version, Version::Unknown);
+        assert_eq!(info.version, Version::Rolling(None));
         assert_eq!(info.edition, None);
         assert_eq!(info.codename, None);
     }
@@ -421,7 +421,7 @@ mod tests {
 
         let info = retrieve(&DISTRIBUTIONS, root).unwrap();
         assert_eq!(info.os_type(), Type::InstantOS);
-        assert_eq!(info.version, Version::Unknown);
+        assert_eq!(info.version, Version::Rolling(None));
         assert_eq!(info.edition, None);
         assert_eq!(info.codename, None);
     }
@@ -553,7 +553,7 @@ mod tests {
 
         let info = retrieve(&DISTRIBUTIONS, root).unwrap();
         assert_eq!(info.os_type(), Type::Manjaro);
-        assert_eq!(info.version, Version::Unknown);
+        assert_eq!(info.version, Version::Rolling(None));
         assert_eq!(info.edition, None);
         assert_eq!(info.codename, None);
     }
@@ -800,7 +800,7 @@ mod tests {
 
         let info = retrieve(&DISTRIBUTIONS, root).unwrap();
         assert_eq!(info.os_type(), Type::Void);
-        assert_eq!(info.version, Version::Unknown);
+        assert_eq!(info.version, Version::Rolling(None));
         assert_eq!(info.edition, None);
         assert_eq!(info.codename, None);
     }
@@ -811,7 +811,7 @@ mod tests {
 
         let info = retrieve(&DISTRIBUTIONS, root).unwrap();
         assert_eq!(info.os_type(), Type::CachyOS);
-        assert_eq!(info.version, Version::Unknown);
+        assert_eq!(info.version, Version::Rolling(None));
         assert_eq!(info.edition, None);
         assert_eq!(info.codename, None);
     }
@@ -824,7 +824,7 @@ mod tests {
         assert_eq!(info.os_type(), Type::Parrot);
         assert_eq!(info.version, Version::Semantic(7, 2, 0));
         assert_eq!(info.edition, None);
-        assert_eq!(info.codename, None);
+        assert_eq!(info.codename, Some("echo".to_string()));
     }
 
     #[test]
