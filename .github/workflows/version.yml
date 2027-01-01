@@ -15,16 +15,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install rust
-        uses: actions-rs/toolchain@v1
-        with:
+        run: |
           # Feel free to bump this version if you need features of newer Rust.
           # Sync with badge in README.md
-          toolchain: 1.72.0
-          profile: minimal
-          override: true
+          rustup toolchain install 1.72.0 --profile minimal --no-self-update --default
 
       - name: Build
-        uses: actions-rs/cargo@v1
-        with:
-          command: build
-          args: --examples --all
+        run: cargo build --examples --all

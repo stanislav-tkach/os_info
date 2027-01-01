@@ -9,7 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Install rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt --no-self-update --default
       - run: cargo fmt --all -- --check
 
   # Static analyzer.
@@ -18,7 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Install rust
+        run: rustup toolchain install stable --profile minimal --component clippy --no-self-update --default
       - run: cargo clippy --all-targets --all-features -- -D warnings
 
   # Check links in the documentation.
@@ -27,7 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Install rust
+        run: rustup toolchain install stable --profile minimal --no-self-update --default
       - run: cargo install cargo-deadlinks
       - run: cargo doc --no-deps -p os_info
       - run: cargo deadlinks --no-build
@@ -91,37 +94,25 @@ jobs:
           - build: Win32-msvc
             os: windows-latest
             rust: stable-i686-pc-windows-msvc
-            target: i686-pc-windows-msvc
           - build: Win32-gnu
             os: windows-latest
             rust: stable-i686-pc-windows-gnu
-            target: i686-pc-windows-gnu
           - build: Win64-msvc
             os: windows-latest
             rust: stable-x86_64-pc-windows-msvc
-            target: x86_64-pc-windows-msvc
           - build: Win64-gnu
             os: windows-latest
             rust: stable-x86_64-pc-windows-gnu
-            target: x86_64-pc-windows-gnu
     steps:
       - name: Checkout sources
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Install rust
-        uses: actions-rs/toolchain@v1
-        with:
-          toolchain: ${{ matrix.rust || 'stable' }}
-          target: ${{ matrix.target }}
-          profile: minimal
-          override: true
+        run: >-
+          rustup toolchain install ${{ matrix.rust || 'stable' }}
+          --profile minimal --no-self-update --force-non-host --default
+
       - name: Build
-        uses: actions-rs/cargo@v1
-        with:
-          command: build
-          args: --examples --all --all-features
+        run: cargo build --examples --all --all-features
       - name: Test
-        uses: actions-rs/cargo@v1
-        with:
-          command: test
-          args: --all --all-features
+        run: cargo test --all --all-features
