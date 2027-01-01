@@ -36,9 +36,16 @@ jobs:
           rustup toolchain install ${{ matrix.rust || 'stable' }}
           --profile minimal --no-self-update --force-non-host --default
 
+      - name: Install cargo bloat
+        continue-on-error: true
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-bloat@0.12.1
+
       - name: Run cargo bloat
         continue-on-error: true
-        uses: orf/cargo-bloat-action@v1
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          exclude_packages: "os_info"
+        shell: bash
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cargo bloat --release -p os_info_cli --bin os_info --crates | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
