@@ -822,7 +822,7 @@ mod tests {
         assert_eq!(info.os_type(), Type::Parrot);
         assert_eq!(info.version, Version::Semantic(7, 2, 0));
         assert_eq!(info.edition, None);
-        assert_eq!(info.codename, None);
+        assert_eq!(info.codename, Some("echo".to_string()));
     }
 
     #[test]
