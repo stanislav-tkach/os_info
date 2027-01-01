@@ -26,16 +26,7 @@ pub fn get() -> Option<Info> {
         Some("Bluefin") => Type::Bluefin,
         Some("cachyos") => Type::CachyOS,
         Some("CentOS") => Type::CentOS,
-        Some("Debian") => {
-            // Check if it's actually Raspberry Pi OS or Parrot OS
-            if std::path::Path::new("/etc/rpi-issue").exists() {
-                Type::Raspbian
-            } else if std::path::Path::new("/etc/apt/sources.list.d/parrot.list").exists() {
-                Type::Parrot
-            } else {
-                Type::Debian
-            }
-        }
+        Some("Debian") => Type::Debian,
         Some("Elementary") => Type::Elementary,
         Some("EndeavourOS") => Type::EndeavourOS,
         Some("Fedora") | Some("Fedora Linux") => Type::Fedora,
@@ -63,7 +54,6 @@ pub fn get() -> Option<Info> {
         Some("UltramarineLinux") => Type::Ultramarine,
         Some("VoidLinux") => Type::Void,
         Some("Zorin") => Type::Zorin,
-        // Return None here so file_release::get is then used.
         _ => return None,
     };
 

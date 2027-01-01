@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 - Azure Linux support has been added.
 
+- Linux detection now checks release files before running `lsb_release`.
+  The reported version or codename may change if the sources disagree. (#319)
+
 ## [3.15.0] (2026-05-19)
 
 - KDE neon support has been added. (#433)
