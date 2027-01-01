@@ -22,7 +22,8 @@ jobs:
             os: macOS-latest
           - build: Win32-gnu
             os: windows-latest
-            rust: stable-i686-pc-windows-gnu
+            rust: stable-x86_64-pc-windows-gnu
+            target: i686-pc-windows-gnu
           - build: Win64-gnu
             os: windows-latest
             rust: stable-x86_64-pc-windows-gnu
@@ -36,6 +37,10 @@ jobs:
           rustup toolchain install ${{ matrix.rust || 'stable' }}
           --profile minimal --no-self-update --force-non-host --default
 
+      - name: Install target
+        if: matrix.target
+        run: rustup target add ${{ matrix.target }}
+
       - name: Install cargo bloat
         continue-on-error: true
         uses: taiki-e/install-action@v2
@@ -47,5 +52,5 @@ jobs:
         shell: bash
         run: |
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          cargo bloat --release -p os_info_cli --bin os_info --crates | tee -a "$GITHUB_STEP_SUMMARY"
+          cargo bloat --release -p os_info_cli --bin os_info --crates ${{ matrix.target && format('--target {0}', matrix.target) || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"

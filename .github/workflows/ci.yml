@@ -93,10 +93,12 @@ jobs:
             os: macOS-latest
           - build: Win32-msvc
             os: windows-latest
-            rust: stable-i686-pc-windows-msvc
+            rust: stable-x86_64-pc-windows-msvc
+            target: i686-pc-windows-msvc
           - build: Win32-gnu
             os: windows-latest
-            rust: stable-i686-pc-windows-gnu
+            rust: stable-x86_64-pc-windows-gnu
+            target: i686-pc-windows-gnu
           - build: Win64-msvc
             os: windows-latest
             rust: stable-x86_64-pc-windows-msvc
@@ -112,7 +114,11 @@ jobs:
           rustup toolchain install ${{ matrix.rust || 'stable' }}
           --profile minimal --no-self-update --force-non-host --default
 
+      - name: Install target
+        if: matrix.target
+        run: rustup target add ${{ matrix.target }}
+
       - name: Build
-        run: cargo build --examples --all --all-features
+        run: cargo build --examples --all --all-features ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
       - name: Test
-        run: cargo test --all --all-features
+        run: cargo test --all --all-features ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
