@@ -22,14 +22,14 @@ fn retrieve(distributions: &[ReleaseInfo], root: &str) -> Option<Info> {
         let mut file = match File::open(&path) {
             Ok(val) => val,
             Err(e) => {
-                warn!("Unable to open {:?} file: {:?}", &path, e);
+                warn!("Unable to open {:?} file: {:?}", path, e);
                 continue;
             }
         };
 
         let mut file_content = String::new();
         if let Err(e) = file.read_to_string(&mut file_content) {
-            warn!("Unable to read {:?} file: {:?}", &path, e);
+            warn!("Unable to read {:?} file: {:?}", path, e);
             continue;
         }
 
@@ -122,9 +122,7 @@ static DISTRIBUTIONS: [ReleaseInfo; 6] = [
                         // Check if it's actually Raspberry Pi OS or Parrot OS
                         if std::path::Path::new("/etc/rpi-issue").exists() {
                             Some(Type::Raspbian)
-                        } else if (Matcher::KeyValue { key: "NAME" })
-                            .find(release)
-                            .as_deref()
+                        } else if (Matcher::KeyValue { key: "NAME" }).find(release).as_deref()
                             == Some("Parrot Security")
                         {
                             Some(Type::Parrot)
@@ -824,7 +822,7 @@ mod tests {
         assert_eq!(info.os_type(), Type::Parrot);
         assert_eq!(info.version, Version::Semantic(7, 2, 0));
         assert_eq!(info.edition, None);
-        assert_eq!(info.codename, None);
+        assert_eq!(info.codename, Some("echo".to_string()));
     }
 
     #[test]
