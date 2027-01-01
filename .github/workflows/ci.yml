@@ -118,6 +118,11 @@ jobs:
         if: matrix.target
         run: rustup target add ${{ matrix.target }}
 
+      - name: Add 32-bit MinGW to PATH
+        if: matrix.target == 'i686-pc-windows-gnu'
+        shell: bash
+        run: echo 'C:\mingw32\bin' >> "$GITHUB_PATH"
+
       - name: Build
         run: cargo build --examples --all --all-features ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
       - name: Test

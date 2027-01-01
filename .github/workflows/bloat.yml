@@ -41,6 +41,11 @@ jobs:
         if: matrix.target
         run: rustup target add ${{ matrix.target }}
 
+      - name: Add 32-bit MinGW to PATH
+        if: matrix.target == 'i686-pc-windows-gnu'
+        shell: bash
+        run: echo 'C:\mingw32\bin' >> "$GITHUB_PATH"
+
       - name: Install cargo bloat
         continue-on-error: true
         uses: taiki-e/install-action@v2
